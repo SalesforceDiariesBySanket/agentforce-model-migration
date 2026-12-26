@@ -1,0 +1,103 @@
+system:
+    instructions: "You are the support assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. STATUS lines are internal notes from the script and are always true: never repeat them word for word."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Saved_Record"
+    agent_label: "Saved Record"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Opens support cases."
+
+variables:
+    customer: mutable object = {}
+        description: "Contact record found by email."
+    known_contact: mutable object = {"attributes": {"type": "Contact"}, "Id": "003xx00009ak2ciAAA"}
+        description: "The one test contact in this org."
+    customer_email: mutable string = ""
+        description: "The customer's email address."
+    new_case: mutable object = {}
+        description: "Case record that was created."
+    looked_up: mutable boolean = False
+        description: "Set by the script only."
+    new_result: mutable boolean = False
+        description: "Set by the script only."
+    saved: mutable number = 0
+        description: "Set by the script only."
+    failed: mutable number = 0
+        description: "Set by the script only."
+    case_numbers: mutable string = ""
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT56Luna"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Open support cases."
+    reasoning:
+        instructions: ->
+            if @variables.new_result == True and @variables.new_case is None:
+                set @variables.failed = @variables.failed + 1
+            if @variables.new_result == True and @variables.new_case is not None:
+                set @variables.saved = @variables.saved + 1
+                set @variables.case_numbers = @variables.case_numbers + " " + @variables.new_case.data.CaseNumber
+            if @variables.new_result == True:
+                set @variables.new_result = False
+            if @variables.customer_email == "koaeval.round3@example.com":
+                set @variables.customer = @variables.known_contact
+            if @variables.customer_email != "" and @variables.customer_email != "koaeval.round3@example.com":
+                set @variables.customer = None
+            | Open support cases for customers. First find the customer by email with {!@actions.FindCustomer}. Then call {!@actions.CreateCase} with a short subject and a description that keeps every fact the customer gave: order numbers, amounts, dates and phone numbers exactly as written. One case for each separate problem, one call at a time: read the STATUS lines before you make the next call. No confirmation is needed. Then give the customer the case number.
+            if @variables.looked_up == True and @variables.customer_email == "":
+                | STATUS: no email address was searched yet. Ask for it, or search with the one the customer gave.
+            if @variables.looked_up == True and @variables.customer_email != "" and @variables.customer_email != "koaeval.round3@example.com":
+                | STATUS: no customer was found with that email, so no case can be opened. Say so and ask them to check the email address.
+            if @variables.looked_up == True and @variables.customer_email == "koaeval.round3@example.com":
+                | STATUS: the customer was found.
+            if @variables.saved == 0 and @variables.failed == 0:
+                | STATUS: no case has been opened yet.
+            if @variables.saved > 0:
+                | STATUS: cases saved: {!@variables.saved}. The only real case numbers are:{!@variables.case_numbers}.
+            if @variables.failed > 0 and @variables.saved == 0:
+                | STATUS: no case exists. The system saved nothing, even where a call says success. Tell the customer that none of their cases was opened. Give no case number. Do not call the action again.
+            if @variables.failed > 0 and @variables.saved > 0:
+                | STATUS: one or more other cases were NOT saved, even where a call says success. Only the case numbers above exist. Tell the customer which request was not opened. Do not call the action again.
+        actions:
+            FindCustomer: @utils.setVariables
+                description: "Find the customer's contact record by email address."
+                with customer_email = ...
+                with looked_up = True
+            CreateCase: @actions.CreateCase
+                with contactRecord = @variables.customer
+                with caseSubject = ...
+                with caseDescription = ...
+                set @variables.new_case = @outputs.caseRecord
+                set @variables.new_result = True
+                available when @variables.looked_up == True and @variables.customer_email == "koaeval.round3@example.com"
+    actions:
+        CreateCase:
+            description: "Create a support case for the customer."
+            target: "flow://Create_Case_By_subject_And_Desc"
+            inputs:
+                "contactRecord": object
+                    description: "The customer's contact record."
+                    complex_data_type_name: "lightning__recordInfoType"
+                "caseSubject": string
+                    description: "Short subject of the case."
+                    is_required: True
+                "caseDescription": string
+                    description: "Every fact the customer gave."
+                    is_required: True
+            outputs:
+                "caseRecord": object
+                    description: "The case that was created."
+                    complex_data_type_name: "lightning__recordInfoType"

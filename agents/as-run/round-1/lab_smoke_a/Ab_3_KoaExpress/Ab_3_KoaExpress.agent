@@ -1,0 +1,69 @@
+system:
+    instructions: "You take shipment bookings for Northway Freight. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+variables:
+    company_name: mutable string = ""
+        description: "Company name."
+    contact_email: mutable string = ""
+        description: "Contact email address."
+    pickup_date: mutable string = ""
+        description: "Pickup date as YYYY-MM-DD."
+    weight_kg: mutable number = 0
+        description: "Total weight in kilograms, as a number."
+    service_level: mutable string = ""
+        description: "Exactly one of: Economy, Standard, Express."
+    pickup_city: mutable string = ""
+        description: "City of pickup."
+    delivery_city: mutable string = ""
+        description: "City of delivery."
+    delivery_country: mutable string = ""
+        description: "Two-letter ISO country code of the delivery, such as FR."
+    pallet_count: mutable number = 0
+        description: "Number of pallets."
+    is_fragile: mutable boolean = False
+        description: "True only if the customer says the goods are fragile."
+    declared_value: mutable number = 0
+        description: "Value of the goods as a number."
+    currency_code: mutable string = ""
+        description: "Three-letter currency code, such as EUR."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | When the customer gives shipment details, call {!@actions.save_shipment} once with every value they gave. Leave a value empty if the customer did not give it. Never guess. Then confirm in one sentence.
+        actions:
+            save_shipment: @utils.setVariables
+                description: "Save the shipment details."
+                with company_name = ...
+                with contact_email = ...
+                with pickup_date = ...
+                with weight_kg = ...
+                with service_level = ...
+                with pickup_city = ...
+                with delivery_city = ...
+                with delivery_country = ...
+                with pallet_count = ...
+                with is_fragile = ...
+                with declared_value = ...
+                with currency_code = ...

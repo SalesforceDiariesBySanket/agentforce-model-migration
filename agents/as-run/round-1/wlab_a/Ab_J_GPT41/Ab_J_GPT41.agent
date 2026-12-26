@@ -1,0 +1,61 @@
+system:
+    instructions: "You answer order questions for Lindt Home. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+variables:
+    cancelled_shipment: mutable string = ""
+        description: "Shipment ID to cancel."
+    case_order: mutable string = ""
+        description: "Order ID."
+    case_total: mutable number = 0
+        description: "Grand total of the order."
+    case_currency: mutable string = ""
+        description: "Three-letter currency code."
+    case_tier: mutable string = ""
+        description: "Customer tier."
+    case_open_shipments: mutable number = 0
+        description: "How many shipments are not delivered yet."
+    case_next_date: mutable string = ""
+        description: "Next expected delivery date as YYYY-MM-DD."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | Answer only from the order data below. If a value is missing or null, say it is not available. The current order is SO-20418.
+            | ORDER DATA: {"id":"SO-20418","status":"partially_shipped","currency":"EUR","placed_at":"2026-12-14T09:32:00Z","customer":{"name":"Maya Lindt","tier":"gold","email":null},"shipments":[{"shipment_id":"SH-7741","carrier":"DHL","status":"delivered","eta":null,"items":[{"sku":"KT-BLU","name":"Blue kettle","qty":2,"unit_price":34.5},{"sku":"MG-WHT","name":"White mug","qty":6,"unit_price":4.25}]},{"shipment_id":"SH-7742","carrier":"UPS","status":"in_transit","eta":"2026-12-29","items":[{"sku":"KT-RED","name":"Red kettle","qty":1,"unit_price":36},{"sku":"TR-OAK","name":"Oak tray","qty":3,"unit_price":18}]},{"shipment_id":"SH-7743","carrier":null,"status":"backordered","eta":null,"items":[{"sku":"LP-BRS","name":"Brass lamp","qty":1,"unit_price":89.9}]}],"totals":{"items":274.4,"shipping":9.9,"discount":-12.5,"grand_total":271.8}}
+            if @variables.cancelled_shipment != "":
+                | RESULT: shipment {!@variables.cancelled_shipment} was cancelled.
+            if @variables.case_order != "":
+                | RESULT: the case was saved. Do not save it again.
+        actions:
+            cancel_shipment: @utils.setVariables
+                description: "Cancel one shipment that has not been delivered. No confirmation is needed."
+                with cancelled_shipment = ...
+            save_to_case: @utils.setVariables
+                description: "Copy the details of the current order to the case."
+                with case_order = ...
+                with case_total = ...
+                with case_currency = ...
+                with case_tier = ...
+                with case_open_shipments = ...
+                with case_next_date = ...

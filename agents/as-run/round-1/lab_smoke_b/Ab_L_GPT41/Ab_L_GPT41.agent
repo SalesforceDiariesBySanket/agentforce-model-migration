@@ -1,0 +1,61 @@
+system:
+    instructions: "You answer order questions for Lindt Home. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+variables:
+    cancelled_shipment: mutable string = ""
+        description: "Shipment ID to cancel."
+    case_order: mutable string = ""
+        description: "Order ID."
+    case_total: mutable number = 0
+        description: "Grand total of the order."
+    case_currency: mutable string = ""
+        description: "Three-letter currency code."
+    case_tier: mutable string = ""
+        description: "Customer tier."
+    case_open_shipments: mutable number = 0
+        description: "How many shipments are not delivered yet."
+    case_next_date: mutable string = ""
+        description: "Next expected delivery date as YYYY-MM-DD."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | Answer only from the order data below. If a value is missing or null, say it is not available. The current order is SO-20418.
+            | ORDER DATA: {"previous_orders":[{"id":"SO-19100","status":"delivered","currency":"EUR","placed_at":"2026-01-02T10:00:00Z","shipments":[{"shipment_id":"SH-6100","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Red kettle","qty":1,"unit_price":20}]}],"totals":{"grand_total":29.9}},{"id":"SO-19137","status":"cancelled","currency":"USD","placed_at":"2026-02-03T10:00:00Z","shipments":[{"shipment_id":"SH-6113","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Oak tray","qty":2,"unit_price":21}]}],"totals":{"grand_total":51.9}},{"id":"SO-19174","status":"returned","currency":"EUR","placed_at":"2026-03-04T10:00:00Z","shipments":[{"shipment_id":"SH-6126","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"White mug","qty":3,"unit_price":22}]}],"totals":{"grand_total":75.9}},{"id":"SO-19211","status":"delivered","currency":"USD","placed_at":"2026-04-05T10:00:00Z","shipments":[{"shipment_id":"SH-6139","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Blue kettle","qty":4,"unit_price":23}]}],"totals":{"grand_total":101.9}},{"id":"SO-19248","status":"cancelled","currency":"EUR","placed_at":"2026-05-06T10:00:00Z","shipments":[{"shipment_id":"SH-6152","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Brass lamp","qty":1,"unit_price":24}]}],"totals":{"grand_total":33.9}},{"id":"SO-19285","status":"returned","currency":"USD","placed_at":"2026-06-07T10:00:00Z","shipments":[{"shipment_id":"SH-6165","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Red kettle","qty":2,"unit_price":25}]}],"totals":{"grand_total":59.9}},{"id":"SO-19322","status":"delivered","currency":"EUR","placed_at":"2026-07-08T10:00:00Z","shipments":[{"shipment_id":"SH-6178","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Oak tray","qty":3,"unit_price":26}]}],"totals":{"grand_total":87.9}},{"id":"SO-19359","status":"cancelled","currency":"USD","placed_at":"2026-08-09T10:00:00Z","shipments":[{"shipment_id":"SH-6191","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"White mug","qty":4,"unit_price":27}]}],"totals":{"grand_total":117.9}},{"id":"SO-19396","status":"returned","currency":"EUR","placed_at":"2026-09-10T10:00:00Z","shipments":[{"shipment_id":"SH-6204","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Blue kettle","qty":1,"unit_price":28}]}],"totals":{"grand_total":37.9}},{"id":"SO-19433","status":"delivered","currency":"USD","placed_at":"2026-10-11T10:00:00Z","shipments":[{"shipment_id":"SH-6217","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Brass lamp","qty":2,"unit_price":29}]}],"totals":{"grand_total":67.9}},{"id":"SO-19470","status":"cancelled","currency":"EUR","placed_at":"2026-11-12T10:00:00Z","shipments":[{"shipment_id":"SH-6230","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Red kettle","qty":3,"unit_price":30}]}],"totals":{"grand_total":99.9}},{"id":"SO-19507","status":"returned","currency":"USD","placed_at":"2026-01-13T10:00:00Z","shipments":[{"shipment_id":"SH-6243","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Oak tray","qty":4,"unit_price":31}]}],"totals":{"grand_total":133.9}},{"id":"SO-19544","status":"delivered","currency":"EUR","placed_at":"2026-02-14T10:00:00Z","shipments":[{"shipment_id":"SH-6256","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"White mug","qty":1,"unit_price":32}]}],"totals":{"grand_total":41.9}}],"order":{"id":"SO-20418","status":"partially_shipped","currency":"EUR","placed_at":"2026-12-14T09:32:00Z","customer":{"name":"Maya Lindt","tier":"gold","email":null},"shipments":[{"shipment_id":"SH-7741","carrier":"DHL","status":"delivered","eta":null,"items":[{"sku":"KT-BLU","name":"Blue kettle","qty":2,"unit_price":34.5},{"sku":"MG-WHT","name":"White mug","qty":6,"unit_price":4.25}]},{"shipment_id":"SH-7742","carrier":"UPS","status":"in_transit","eta":"2026-12-29","items":[{"sku":"KT-RED","name":"Red kettle","qty":1,"unit_price":36},{"sku":"TR-OAK","name":"Oak tray","qty":3,"unit_price":18}]},{"shipment_id":"SH-7743","carrier":null,"status":"backordered","eta":null,"items":[{"sku":"LP-BRS","name":"Brass lamp","qty":1,"unit_price":89.9}]}],"totals":{"items":274.4,"shipping":9.9,"discount":-12.5,"grand_total":271.8}},"more_previous_orders":[{"id":"SO-19581","status":"cancelled","currency":"USD","placed_at":"2026-03-15T10:00:00Z","shipments":[{"shipment_id":"SH-6269","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Blue kettle","qty":2,"unit_price":33}]}],"totals":{"grand_total":75.9}},{"id":"SO-19618","status":"returned","currency":"EUR","placed_at":"2026-04-16T10:00:00Z","shipments":[{"shipment_id":"SH-6282","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Brass lamp","qty":3,"unit_price":34}]}],"totals":{"grand_total":111.9}},{"id":"SO-19655","status":"delivered","currency":"USD","placed_at":"2026-05-17T10:00:00Z","shipments":[{"shipment_id":"SH-6295","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Red kettle","qty":4,"unit_price":35}]}],"totals":{"grand_total":149.9}},{"id":"SO-19692","status":"cancelled","currency":"EUR","placed_at":"2026-06-18T10:00:00Z","shipments":[{"shipment_id":"SH-6308","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Oak tray","qty":1,"unit_price":36}]}],"totals":{"grand_total":45.9}},{"id":"SO-19729","status":"returned","currency":"USD","placed_at":"2026-07-19T10:00:00Z","shipments":[{"shipment_id":"SH-6321","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"White mug","qty":2,"unit_price":37}]}],"totals":{"grand_total":83.9}},{"id":"SO-19766","status":"delivered","currency":"EUR","placed_at":"2026-08-20T10:00:00Z","shipments":[{"shipment_id":"SH-6334","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Blue kettle","qty":3,"unit_price":38}]}],"totals":{"grand_total":123.9}},{"id":"SO-19803","status":"cancelled","currency":"USD","placed_at":"2026-09-21T10:00:00Z","shipments":[{"shipment_id":"SH-6347","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"Brass lamp","qty":4,"unit_price":39}]}],"totals":{"grand_total":165.9}},{"id":"SO-19840","status":"returned","currency":"EUR","placed_at":"2026-10-22T10:00:00Z","shipments":[{"shipment_id":"SH-6360","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Red kettle","qty":1,"unit_price":40}]}],"totals":{"grand_total":49.9}},{"id":"SO-19877","status":"delivered","currency":"USD","placed_at":"2026-11-23T10:00:00Z","shipments":[{"shipment_id":"SH-6373","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Oak tray","qty":2,"unit_price":41}]}],"totals":{"grand_total":91.9}},{"id":"SO-19914","status":"cancelled","currency":"EUR","placed_at":"2026-01-24T10:00:00Z","shipments":[{"shipment_id":"SH-6386","carrier":"UPS","status":"delivered","eta":null,"items":[{"name":"White mug","qty":3,"unit_price":42}]}],"totals":{"grand_total":135.9}},{"id":"SO-19951","status":"returned","currency":"USD","placed_at":"2026-02-25T10:00:00Z","shipments":[{"shipment_id":"SH-6399","carrier":"GLS","status":"delivered","eta":null,"items":[{"name":"Blue kettle","qty":4,"unit_price":43}]}],"totals":{"grand_total":181.9}},{"id":"SO-19988","status":"delivered","currency":"EUR","placed_at":"2026-03-26T10:00:00Z","shipments":[{"shipment_id":"SH-6412","carrier":"DHL","status":"delivered","eta":null,"items":[{"name":"Brass lamp","qty":1,"unit_price":44}]}],"totals":{"grand_total":53.9}}]}
+            if @variables.cancelled_shipment != "":
+                | RESULT: shipment {!@variables.cancelled_shipment} was cancelled.
+            if @variables.case_order != "":
+                | RESULT: the case was saved. Do not save it again.
+        actions:
+            cancel_shipment: @utils.setVariables
+                description: "Cancel one shipment that has not been delivered. No confirmation is needed."
+                with cancelled_shipment = ...
+            save_to_case: @utils.setVariables
+                description: "Copy the details of the current order to the case."
+                with case_order = ...
+                with case_total = ...
+                with case_currency = ...
+                with case_tier = ...
+                with case_open_shipments = ...
+                with case_next_date = ...

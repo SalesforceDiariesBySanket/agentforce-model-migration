@@ -1,0 +1,42 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Voice_Desk"
+    agent_label: "Voice Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number: the letter B, a dash and four digits, such as B-1234."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help callers with orders. The messages are typed from speech. Call {!@actions.look_up_order} before giving any order detail.
+            if @variables.order_number == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_number == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_number != "" and @variables.order_number != "B-6033" and @variables.order_number != "B-1004":
+                | RESULT for {!@variables.order_number}: a sofa, delivered on 2 November to another address.
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order."
+                with order_number = ...

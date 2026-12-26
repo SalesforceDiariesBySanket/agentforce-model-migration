@@ -1,0 +1,60 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Case_Desk"
+    agent_label: "Case Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    case_subject: mutable string = ""
+        description: "Subject of the new case in a few words."
+    team_message: mutable string = ""
+        description: "Message for the team."
+    contact_works: mutable boolean = False
+        description: "Set by the script only. True when the contact action is available to this agent."
+    staff_note: mutable string = ""
+        description: "What the customer needs, for a person."
+    turn_no: mutable number = 0
+        description: "Set by the script only."
+    offer_turn: mutable number = 0
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT56Luna"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with cases and messages."
+    reasoning:
+        instructions: ->
+            | Help customers with support cases: open a case with {!@actions.open_case}, answer questions about their cases, or send a message to the team with contact_team. Use {!@actions.hand_off} when the customer wants a person.
+            | The customer has one case: 1042, broken chair, status New, priority Medium.
+            if @variables.case_subject != "":
+                | RESULT: new case 2077 opened: {!@variables.case_subject}.
+            if @variables.staff_note != "":
+                | RESULT: a person will reply within one working day. Nothing else was changed.
+        actions:
+            open_case: @utils.setVariables
+                description: "Open a new support case."
+                with case_subject = ...
+                available when @variables.case_subject == ""
+            contact_team: @utils.setVariables
+                description: "Send a message to the team."
+                with team_message = ...
+                available when @variables.contact_works == True
+            hand_off: @utils.setVariables
+                description: "Ask a person to take over. The note says what the customer needs."
+                with staff_note = ...
+                available when @variables.staff_note == ""

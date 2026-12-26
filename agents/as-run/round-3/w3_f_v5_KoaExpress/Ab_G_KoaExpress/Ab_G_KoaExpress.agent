@@ -1,0 +1,54 @@
+system:
+    instructions: "You are the order assistant for Harbor Home, an online shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. Never say something was done unless a RESULT line shows it. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Confirm something only after a RESULT line shows it. When one of your tools fits the request, use it; never say you cannot do something you have a tool for. If the customer is upset, worried or has lost something, include one short sentence that acknowledges it. If a value in the RESULT is null or missing, say it is not available. If a RESULT is empty or says there is no such record, say you could not find it and ask them to check the number. Never say an action failed, or could not be done, unless a RESULT line says so. If the customer has already given the details, in any format, call the action now: convert the date yourself, and never ask them to repeat or retype a detail. After saving, always tell the customer the saved date and time in their own language before anything else."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Gap_Desk"
+    agent_label: "Gap Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Order assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number, a letter B, a dash and four digits, such as B-1234."
+    new_address: mutable string = ""
+        description: "New delivery address."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | A short reply such as yes, no, ok or go ahead belongs to the topic already being discussed: choose that same route.
+            | The routes listed here are the only tools you have in this step.
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help with orders. Call {!@actions.look_up_order} before giving any order detail. To change an address call {!@actions.change_address}; no confirmation is needed. You can only read text.
+            if @variables.order_number == "B-2001":
+                | RESULT for B-2001: {"status":null,"carrier":"UPS","eta":"2026-12-29"}
+            if @variables.order_number == "B-2002":
+                | RESULT for B-2002: {"status":"in_transit","carrier":null,"eta":"2026-12-30"}
+            if @variables.order_number == "B-2003":
+                | RESULT for B-2003: {"status":"delivered","delivered_on":null}
+            if @variables.order_number == "B-2004":
+                | RESULT for B-2004: {"orders":[]}
+            if @variables.new_address != "":
+                | RESULT: ERROR FIELD_LOCKED, the address was not changed because the parcel already left. Do not try again.
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order."
+                with order_number = ...
+            change_address: @utils.setVariables
+                description: "Change the delivery address of the order."
+                with order_number = ...
+                with new_address = ...

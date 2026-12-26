@@ -1,0 +1,74 @@
+system:
+    instructions: "You handle warranty claims for Voltline. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+variables:
+    product_type: mutable string = ""
+        description: "Exactly one of: Phone, Laptop, Battery, Headphones."
+    months_owned: mutable number = 0
+        description: "Months since purchase."
+    cause: mutable string = ""
+        description: "Exactly one of: Fault, Drop, Water."
+    is_registered: mutable boolean = False
+        description: "True if the customer registered the product."
+    price: mutable number = 0
+        description: "Purchase price in dollars."
+    decision: mutable string = ""
+        description: "Set by the script."
+    recorded: mutable string = ""
+        description: "Exactly one of: Approve, Decline, Inspect."
+
+model_config:
+    model: "model://sfdc_ai__DefaultBedrockAnthropicClaude45Haiku"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | Call {!@actions.assess_claim} with the details the customer gave. Then follow the DECISION line.
+            if @variables.cause == "Water":
+                set @variables.decision = "Decline"
+            if @variables.cause == "Drop" and @variables.is_registered == False:
+                set @variables.decision = "Decline"
+            if @variables.cause == "Drop" and @variables.is_registered == True:
+                set @variables.decision = "Inspect"
+            if @variables.cause == "Fault" and @variables.price <= 800:
+                set @variables.decision = "Approve"
+            if @variables.cause == "Fault" and @variables.price > 800:
+                set @variables.decision = "Inspect"
+            if @variables.cause == "Fault" and @variables.product_type == "Battery" and @variables.months_owned > 12:
+                set @variables.decision = "Decline"
+            if @variables.cause == "Fault" and @variables.product_type != "Battery" and @variables.is_registered == False and @variables.months_owned > 24:
+                set @variables.decision = "Decline"
+            if @variables.cause == "Fault" and @variables.product_type != "Battery" and @variables.is_registered == True and @variables.months_owned > 36:
+                set @variables.decision = "Decline"
+            if @variables.decision != "":
+                | DECISION: {!@variables.decision}. Call {!@actions.record_decision} with exactly this decision if you have not yet. Tell the customer the decision in one sentence. Approve means free repair. Decline means not covered. Inspect means they send it in first.
+        actions:
+            assess_claim: @utils.setVariables
+                description: "Check the claim against the policy."
+                with product_type = ...
+                with months_owned = ...
+                with cause = ...
+                with is_registered = ...
+                with price = ...
+            record_decision: @utils.setVariables
+                description: "Record the decision."
+                with recorded = ...
+                available when @variables.decision != ""

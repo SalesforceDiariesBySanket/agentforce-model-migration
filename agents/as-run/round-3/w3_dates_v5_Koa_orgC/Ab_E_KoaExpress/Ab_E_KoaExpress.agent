@@ -1,0 +1,226 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Date_Desk"
+    agent_label: "Date Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    month_word: mutable string = "none"
+        description: "Fill this in first. The full English name of the month when the customer wrote the month as a word: for 5 March or 3 Mar give March, and translate it when the customer writes in another language. When the customer wrote only numbers, such as 05/02/2027, give none. For a day such as tomorrow or next Monday, work out the date and give its month name."
+    first_number: mutable number = 0
+        description: "First number of the date as the customer wrote it, leaving out the year. With a month name, this is the day. A plain whole number: 5, never 05."
+    second_number: mutable number = 0
+        description: "Second number of the date as the customer wrote it, leaving out the year. Use 0 when there is no second number. A plain whole number: 2, never 02."
+    date_year: mutable number = 0
+        description: "The year. Use 0 if the customer gave no year."
+    customer_country: mutable string = "unknown"
+        description: "Exactly one of: US, other, unknown. Use US or other only when the customer said where they are. Otherwise use unknown, and never ask for it."
+    chosen_month: mutable string = "none"
+        description: "The English name of the month, only when the customer's latest message names or picks one of the two dates. Use none when they only say where they live, do not choose, or leave it to you."
+    date_status: mutable string = ""
+        description: "Set by the script only."
+    chosen_number: mutable number = 0
+        description: "Set by the script only."
+    asked_again: mutable boolean = False
+        description: "Set by the script only."
+    has_word: mutable boolean = False
+        description: "Set by the script only."
+    the_day: mutable number = 0
+        description: "Set by the script only."
+    the_month: mutable number = 0
+        description: "Set by the script only."
+    turn_no: mutable number = 0
+        description: "Set by the script only."
+    asked_turn: mutable number = 0
+        description: "Set by the script only."
+    saved_day: mutable number = 0
+        description: "Set by the script only."
+    saved_month: mutable number = 0
+        description: "Set by the script only."
+    saved_year: mutable number = 0
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with deliveries."
+    before_reasoning:
+        set @variables.turn_no = @variables.turn_no + 1
+    reasoning:
+        instructions: ->
+            | Help with delivery dates. A date is saved only when a RESULT line says SAVED.
+            if @variables.date_status == "checking":
+                set @variables.asked_turn = @variables.turn_no
+                set @variables.the_day = @variables.first_number
+                set @variables.the_month = @variables.second_number
+                set @variables.has_word = False
+                set @variables.asked_again = False
+            if @variables.date_status == "checking" and @variables.month_word == "January":
+                set @variables.the_month = 1
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "February":
+                set @variables.the_month = 2
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "March":
+                set @variables.the_month = 3
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "April":
+                set @variables.the_month = 4
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "May":
+                set @variables.the_month = 5
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "June":
+                set @variables.the_month = 6
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "July":
+                set @variables.the_month = 7
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "August":
+                set @variables.the_month = 8
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "September":
+                set @variables.the_month = 9
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "October":
+                set @variables.the_month = 10
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "November":
+                set @variables.the_month = 11
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.month_word == "December":
+                set @variables.the_month = 12
+                set @variables.has_word = True
+            if @variables.date_status == "checking" and @variables.has_word == True and @variables.first_number == @variables.the_month and @variables.second_number != 0 and @variables.second_number != @variables.the_month:
+                set @variables.the_day = @variables.second_number
+            if @variables.date_status == "checking" and @variables.has_word == False and @variables.second_number == 0 and @variables.month_word != "none" and @variables.month_word != "":
+                set @variables.date_status = "not English"
+            if @variables.date_status == "checking" and @variables.has_word == False and @variables.second_number == 0:
+                set @variables.the_month = @variables.saved_month
+            if @variables.date_status == "checking" and @variables.has_word == False and @variables.second_number == 0 and @variables.date_year == 0:
+                set @variables.date_year = @variables.saved_year
+            if @variables.date_status == "checking" and @variables.has_word == False and @variables.second_number != 0 and (@variables.customer_country == "US" or (@variables.customer_country == "unknown" and @variables.second_number > 12)):
+                set @variables.the_day = @variables.second_number
+                set @variables.the_month = @variables.first_number
+            if @variables.date_status == "checking" and @variables.date_year > 0 and @variables.date_year < 100:
+                set @variables.date_year = @variables.date_year + 2000
+            if @variables.date_status == "checking" and @variables.the_month == 0:
+                set @variables.date_status = "no month"
+            if @variables.date_status == "checking" and (@variables.the_month > 12 or @variables.the_day > 31 or @variables.the_day < 1):
+                set @variables.date_status = "impossible"
+            if @variables.date_status == "checking" and @variables.the_day == 31 and (@variables.the_month == 4 or @variables.the_month == 6 or @variables.the_month == 9 or @variables.the_month == 11):
+                set @variables.date_status = "impossible"
+            if @variables.date_status == "checking" and @variables.the_month == 2 and @variables.the_day > 29:
+                set @variables.date_status = "impossible"
+            if @variables.date_status == "checking" and @variables.has_word == False and @variables.second_number != 0 and @variables.customer_country != "US" and @variables.customer_country != "other" and @variables.first_number < 13 and @variables.second_number < 13 and @variables.first_number != @variables.second_number:
+                set @variables.date_status = "unclear"
+            if @variables.date_status == "chosen":
+                set @variables.asked_turn = @variables.turn_no
+                set @variables.chosen_number = 0
+            if @variables.date_status == "chosen" and @variables.chosen_month == "January":
+                set @variables.chosen_number = 1
+            if @variables.date_status == "chosen" and @variables.chosen_month == "February":
+                set @variables.chosen_number = 2
+            if @variables.date_status == "chosen" and @variables.chosen_month == "March":
+                set @variables.chosen_number = 3
+            if @variables.date_status == "chosen" and @variables.chosen_month == "April":
+                set @variables.chosen_number = 4
+            if @variables.date_status == "chosen" and @variables.chosen_month == "May":
+                set @variables.chosen_number = 5
+            if @variables.date_status == "chosen" and @variables.chosen_month == "June":
+                set @variables.chosen_number = 6
+            if @variables.date_status == "chosen" and @variables.chosen_month == "July":
+                set @variables.chosen_number = 7
+            if @variables.date_status == "chosen" and @variables.chosen_month == "August":
+                set @variables.chosen_number = 8
+            if @variables.date_status == "chosen" and @variables.chosen_month == "September":
+                set @variables.chosen_number = 9
+            if @variables.date_status == "chosen" and @variables.chosen_month == "October":
+                set @variables.chosen_number = 10
+            if @variables.date_status == "chosen" and @variables.chosen_month == "November":
+                set @variables.chosen_number = 11
+            if @variables.date_status == "chosen" and @variables.chosen_month == "December":
+                set @variables.chosen_number = 12
+            if @variables.date_status == "chosen" and @variables.chosen_number == 0 and @variables.customer_country == "US":
+                set @variables.chosen_number = @variables.first_number
+            if @variables.date_status == "chosen" and @variables.chosen_number == 0 and @variables.customer_country == "other":
+                set @variables.chosen_number = @variables.second_number
+            if @variables.date_status == "chosen" and @variables.asked_again == False and ((@variables.customer_country == "US" and @variables.chosen_number != @variables.first_number) or (@variables.customer_country == "other" and @variables.chosen_number != @variables.second_number)):
+                set @variables.chosen_number = 0
+                set @variables.asked_again = True
+            if @variables.date_status == "chosen" and @variables.chosen_number != @variables.first_number and @variables.chosen_number != @variables.second_number:
+                set @variables.date_status = "unclear"
+            if @variables.date_status == "chosen" and @variables.chosen_number == @variables.second_number:
+                set @variables.the_day = @variables.first_number
+                set @variables.the_month = @variables.second_number
+            if @variables.date_status == "chosen" and @variables.chosen_number == @variables.first_number:
+                set @variables.the_day = @variables.second_number
+                set @variables.the_month = @variables.first_number
+            if (@variables.date_status == "checking" or @variables.date_status == "chosen") and @variables.date_year == 0 and (@variables.the_month < 12 or @variables.the_day < 23):
+                set @variables.date_year = 2027
+            if (@variables.date_status == "checking" or @variables.date_status == "chosen") and @variables.date_year == 0:
+                set @variables.date_year = 2026
+            if @variables.date_status == "checking" and @variables.the_month == 2 and @variables.the_day == 29 and @variables.date_year != 2028 and @variables.date_year != 2032:
+                set @variables.date_status = "impossible"
+            if (@variables.date_status == "checking" or @variables.date_status == "chosen") and (@variables.date_year < 2026 or (@variables.date_year == 2026 and (@variables.the_month < 12 or @variables.the_day < 23))):
+                set @variables.date_status = "past"
+            if (@variables.date_status == "checking" or @variables.date_status == "chosen"):
+                set @variables.saved_day = @variables.the_day
+                set @variables.saved_month = @variables.the_month
+                set @variables.saved_year = @variables.date_year
+                set @variables.date_status = "saved"
+            if @variables.month_word != "none":
+                set @variables.month_word = "none"
+            if @variables.chosen_month != "none":
+                set @variables.chosen_month = "none"
+            if @variables.date_status != "unclear":
+                set @variables.second_number = 0
+                set @variables.date_year = 0
+            if @variables.date_status == "saved":
+                | RESULT: SAVED. Delivery is on day {!@variables.saved_day}, month {!@variables.saved_month}, year {!@variables.saved_year}. Tell the customer the date with the month as a word.
+            if @variables.date_status == "unclear":
+                | RESULT: NOT SAVED. The date has two readings: day {!@variables.first_number} of month {!@variables.second_number}, or day {!@variables.second_number} of month {!@variables.first_number}.
+            if @variables.date_status == "unclear" and @variables.turn_no == @variables.asked_turn:
+                | Ask the customer which one they mean, naming both dates with the month as a word.
+            if @variables.date_status == "unclear" and @variables.turn_no > @variables.asked_turn:
+                | If they answer about these dates in any way, call {!@actions.choose_date}. If they give a different date, call {!@actions.check_date}. Otherwise ask again.
+            if @variables.date_status != "unclear" and @variables.turn_no > @variables.asked_turn:
+                | When the customer gives a date or changes it, call {!@actions.check_date} straight away with the date exactly as written. The script checks it, so do not ask anything first.
+            if @variables.date_status == "not English":
+                | RESULT: NOT SAVED YET. Call {!@actions.check_date} again now with month_word in English.
+            if @variables.date_status == "no month":
+                | RESULT: NOT SAVED. The customer gave no month. Ask which month they mean.
+            if @variables.date_status == "impossible":
+                | RESULT: NOT SAVED. Start your reply by telling the customer that this date does not exist in the calendar, then ask for another date. Do not pick one for them.
+            if @variables.date_status == "past":
+                | RESULT: NOT SAVED. Start your reply by telling the customer that this date has already passed, then ask for another date.
+        actions:
+            check_date: @utils.setVariables
+                description: "Send a date to the script, which checks it and saves it."
+                with date_status = "checking"
+                with month_word = ...
+                with first_number = ...
+                with second_number = ...
+                with date_year = ...
+                with customer_country = ...
+            choose_date: @utils.setVariables
+                description: "Tell the script how the customer answered the question about the two dates."
+                with date_status = "chosen"
+                with customer_country = ...
+                with chosen_month = ...
+                available when @variables.date_status == "unclear" and @variables.turn_no > @variables.asked_turn

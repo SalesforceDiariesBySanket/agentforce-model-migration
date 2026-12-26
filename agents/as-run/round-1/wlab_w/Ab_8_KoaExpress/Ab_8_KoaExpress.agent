@@ -1,0 +1,61 @@
+system:
+    instructions: "You are the support assistant for Nimbus. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Send the message to the right team."
+    reasoning:
+        instructions: ->
+            | Choose exactly one route for the customer's latest message. Do not answer it yourself.
+        actions:
+            go_to_billing: @utils.transition to @subagent.billing
+                description: "billing"
+            go_to_sign_in: @utils.transition to @subagent.sign_in
+                description: "sign in"
+            go_to_orders: @utils.transition to @subagent.orders
+                description: "orders"
+            go_to_technical: @utils.transition to @subagent.technical
+                description: "technical"
+            go_to_human: @utils.transition to @subagent.human
+                description: "human"
+
+subagent billing:
+    description: "billing"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the billing team has the request.
+
+subagent sign_in:
+    description: "sign in"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the sign in team has the request.
+
+subagent orders:
+    description: "orders"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the orders team has the request.
+
+subagent technical:
+    description: "technical"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the technical team has the request.
+
+subagent human:
+    description: "human"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the human team has the request.

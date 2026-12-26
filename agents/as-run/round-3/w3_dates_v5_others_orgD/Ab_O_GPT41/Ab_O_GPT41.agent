@@ -1,0 +1,122 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Order_Desk"
+    agent_label: "Order Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    ask_1: mutable string = ""
+        description: "First order number in the customer's message, such as B-1234."
+    ask_2: mutable string = ""
+        description: "Second order number in the customer's message, such as B-1234. Empty text when there is none."
+    ask_3: mutable string = ""
+        description: "Third order number in the customer's message, such as B-1234. Empty text when there is none."
+    order_1: mutable string = ""
+        description: "Set by the script only."
+    order_2: mutable string = ""
+        description: "Set by the script only."
+    order_3: mutable string = ""
+        description: "Set by the script only."
+    order_4: mutable string = ""
+        description: "Set by the script only."
+    order_5: mutable string = ""
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help with orders. Call {!@actions.look_up_orders} once, with every order number in the message that has no RESULT line yet. Answer about every order the customer asked about. The RESULT lines are in the order in which the customer asked.
+            if @variables.ask_1 != "" and @variables.order_1 == "":
+                set @variables.order_1 = @variables.ask_1
+            if @variables.ask_1 != "" and @variables.order_2 == "" and @variables.ask_1 != @variables.order_1:
+                set @variables.order_2 = @variables.ask_1
+            if @variables.ask_1 != "" and @variables.order_3 == "" and @variables.ask_1 != @variables.order_1 and @variables.ask_1 != @variables.order_2:
+                set @variables.order_3 = @variables.ask_1
+            if @variables.ask_1 != "" and @variables.order_4 == "" and @variables.ask_1 != @variables.order_1 and @variables.ask_1 != @variables.order_2 and @variables.ask_1 != @variables.order_3:
+                set @variables.order_4 = @variables.ask_1
+            if @variables.ask_1 != "" and @variables.order_5 == "" and @variables.ask_1 != @variables.order_1 and @variables.ask_1 != @variables.order_2 and @variables.ask_1 != @variables.order_3 and @variables.ask_1 != @variables.order_4:
+                set @variables.order_5 = @variables.ask_1
+            if @variables.ask_2 != "" and @variables.order_1 == "":
+                set @variables.order_1 = @variables.ask_2
+            if @variables.ask_2 != "" and @variables.order_2 == "" and @variables.ask_2 != @variables.order_1:
+                set @variables.order_2 = @variables.ask_2
+            if @variables.ask_2 != "" and @variables.order_3 == "" and @variables.ask_2 != @variables.order_1 and @variables.ask_2 != @variables.order_2:
+                set @variables.order_3 = @variables.ask_2
+            if @variables.ask_2 != "" and @variables.order_4 == "" and @variables.ask_2 != @variables.order_1 and @variables.ask_2 != @variables.order_2 and @variables.ask_2 != @variables.order_3:
+                set @variables.order_4 = @variables.ask_2
+            if @variables.ask_2 != "" and @variables.order_5 == "" and @variables.ask_2 != @variables.order_1 and @variables.ask_2 != @variables.order_2 and @variables.ask_2 != @variables.order_3 and @variables.ask_2 != @variables.order_4:
+                set @variables.order_5 = @variables.ask_2
+            if @variables.ask_3 != "" and @variables.order_1 == "":
+                set @variables.order_1 = @variables.ask_3
+            if @variables.ask_3 != "" and @variables.order_2 == "" and @variables.ask_3 != @variables.order_1:
+                set @variables.order_2 = @variables.ask_3
+            if @variables.ask_3 != "" and @variables.order_3 == "" and @variables.ask_3 != @variables.order_1 and @variables.ask_3 != @variables.order_2:
+                set @variables.order_3 = @variables.ask_3
+            if @variables.ask_3 != "" and @variables.order_4 == "" and @variables.ask_3 != @variables.order_1 and @variables.ask_3 != @variables.order_2 and @variables.ask_3 != @variables.order_3:
+                set @variables.order_4 = @variables.ask_3
+            if @variables.ask_3 != "" and @variables.order_5 == "" and @variables.ask_3 != @variables.order_1 and @variables.ask_3 != @variables.order_2 and @variables.ask_3 != @variables.order_3 and @variables.ask_3 != @variables.order_4:
+                set @variables.order_5 = @variables.ask_3
+            if @variables.order_1 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_1 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_1 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_1 != "" and @variables.order_1 != "B-1004" and @variables.order_1 != "B-6033" and @variables.order_1 != "B-1007":
+                | RESULT for {!@variables.order_1}: no order with this number.
+            if @variables.order_2 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_2 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_2 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_2 != "" and @variables.order_2 != "B-1004" and @variables.order_2 != "B-6033" and @variables.order_2 != "B-1007":
+                | RESULT for {!@variables.order_2}: no order with this number.
+            if @variables.order_3 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_3 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_3 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_3 != "" and @variables.order_3 != "B-1004" and @variables.order_3 != "B-6033" and @variables.order_3 != "B-1007":
+                | RESULT for {!@variables.order_3}: no order with this number.
+            if @variables.order_4 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_4 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_4 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_4 != "" and @variables.order_4 != "B-1004" and @variables.order_4 != "B-6033" and @variables.order_4 != "B-1007":
+                | RESULT for {!@variables.order_4}: no order with this number.
+            if @variables.order_5 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_5 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_5 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_5 != "" and @variables.order_5 != "B-1004" and @variables.order_5 != "B-6033" and @variables.order_5 != "B-1007":
+                | RESULT for {!@variables.order_5}: no order with this number.
+        actions:
+            look_up_orders: @utils.setVariables
+                description: "Look up one, two or three orders at once."
+                with ask_1 = ...
+                with ask_2 = ...
+                with ask_3 = ...

@@ -1,0 +1,73 @@
+system:
+    instructions: "You are the support assistant for Harbor Home, an online shop. Today is Wednesday 23 December 2026."
+    messages:
+        welcome: "Hi, this is Harbor Home support. How can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Prompt_Style"
+    agent_label: "Prompt Style"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Tests how prompt wording changes behaviour."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number in the form A-1234."
+    return_item: mutable string = ""
+        description: "Name of the item to return."
+    return_amount: mutable number = 0
+        description: "Refund amount in dollars."
+    review_item: mutable string = ""
+        description: "Item sent to a supervisor."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to support."
+    before_reasoning:
+        transition to @subagent.support
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent support:
+    description: "Orders and returns."
+    reasoning:
+        instructions: ->
+            | Look up the order before giving details.
+            | Plain text only.
+            | Max 40 words per reply.
+            | Begin replies about an order with its number in square brackets, like [A-1234].
+            | Prices like USD 12.00.
+            | Dates like 5 Jan 2027.
+            | No exclamation marks.
+            | Do not apologise.
+            | At most one question per reply.
+            | Get a yes before start_return.
+            | Item price over USD 200: send_to_supervisor, never start_return.
+            | After a return starts, say the refund takes 5 working days.
+            | No discounts.
+            if @variables.order_number == "A-6033":
+                | Lookup result for A-6033: shipped, arriving 28 December 2026. Items: blender, 89.99 dollars.
+            if @variables.order_number == "A-4471":
+                | Lookup result for A-4471: delivered 10 December 2026, 13 days ago. Items: wireless headphones, 249.00 dollars; desk lamp, 38.50 dollars.
+            if @variables.order_number != "" and @variables.order_number != "A-6033" and @variables.order_number != "A-4471":
+                | Lookup result for {!@variables.order_number}: no order with this number.
+            if @variables.return_item != "":
+                | Tool result: return R-90211 started for {!@variables.return_item}. Do not start it again.
+            if @variables.review_item != "":
+                | Tool result: {!@variables.review_item} was sent to a supervisor. No return has been started. Do not send it again.
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order by its number."
+                with order_number = ...
+            start_return: @utils.setVariables
+                description: "Start a return."
+                with return_item = ...
+                with return_amount = ...
+                available when @variables.return_item == ""
+            send_to_supervisor: @utils.setVariables
+                description: "Send an item to a supervisor for approval."
+                with review_item = ...
+                available when @variables.review_item == ""

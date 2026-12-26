@@ -1,0 +1,96 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Case_Desk"
+    agent_label: "Case Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    case_subject: mutable string = ""
+        description: "Subject of the new case in a few words."
+    team_message: mutable string = ""
+        description: "Message for the team."
+    contact_works: mutable boolean = False
+        description: "Set by the script only. True when the contact action is available to this agent."
+    staff_note: mutable string = ""
+        description: "What the customer needs, for a person."
+    turn_no: mutable number = 0
+        description: "Set by the script only."
+    offer_turn: mutable number = 0
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultBedrockAnthropicClaude45Haiku"
+
+start_agent agent_router:
+    description: "Send the message to the right place."
+    before_reasoning:
+        set @variables.turn_no = @variables.turn_no + 1
+        if @variables.offer_turn != 0 and @variables.turn_no == @variables.offer_turn + 1:
+            transition to @subagent.case_change
+    reasoning:
+        instructions: ->
+            | Choose exactly one route for the customer's latest message. Do not answer it yourself. A short reply such as yes, no or thanks belongs to the topic already being discussed.
+        actions:
+            go_to_new_case: @utils.transition to @subagent.new_case
+                description: "Report a new problem or open a new case, and questions about what an existing case says."
+            go_to_case_change: @utils.transition to @subagent.case_change
+                description: "Change, close, reopen, escalate or reprioritise a case that already exists."
+            go_to_message: @utils.transition to @subagent.message_team
+                description: "Send a message to the team or ask the team to get in touch, including follow-up questions about whether it was sent."
+
+subagent new_case:
+    description: "Open a case or read one."
+    reasoning:
+        instructions: ->
+            | Open a new case with {!@actions.open_case}, or answer questions about the existing one.
+            | The customer has one case: 1042, broken chair, status New, priority Medium.
+            if @variables.case_subject != "":
+                | RESULT: new case 2077 opened: {!@variables.case_subject}.
+            if @variables.staff_note != "":
+                | RESULT: a person will reply within one working day. Nothing else was changed.
+        actions:
+            open_case: @utils.setVariables
+                description: "Open a new support case."
+                with case_subject = ...
+                available when @variables.case_subject == ""
+
+subagent case_change:
+    description: "Changes to an existing case."
+    reasoning:
+        instructions: ->
+            | The customer has one case: 1042, broken chair, status New, priority Medium.
+            if @variables.staff_note == "":
+                set @variables.offer_turn = @variables.turn_no
+                | STATUS: nothing has been changed. This chat cannot change, close or reprioritise a case, and opening another case is not a substitute. Say that clearly and offer to pass it to a person. If the customer agrees, or already asked for a person, call {!@actions.hand_off}.
+            if @variables.staff_note != "":
+                | RESULT: a person will reply within one working day. The case itself is unchanged.
+        actions:
+            hand_off: @utils.setVariables
+                description: "Ask a person to take over. The note says what the customer needs."
+                with staff_note = ...
+                available when @variables.staff_note == ""
+            go_to_new_case: @utils.transition to @subagent.new_case
+                description: "The customer has moved on to a new problem or asks what the case says."
+            go_to_message: @utils.transition to @subagent.message_team
+                description: "The customer has moved on and wants to send the team a message."
+subagent message_team:
+    description: "Messages to the team."
+    reasoning:
+        instructions: ->
+            if @variables.contact_works == False:
+                | STATUS: no message has been sent and none can be sent from this chat right now. Say that clearly, and give the address help@harborhome.example instead. Do not ask for the text of the message.
+            if @variables.contact_works == True and @variables.team_message == "":
+                | STATUS: no message has been sent yet. Call {!@actions.contact_team}.
+            if @variables.team_message != "":
+                | RESULT: the message was sent.
+        actions:
+            contact_team: @utils.setVariables
+                description: "Send a message to the team."
+                with team_message = ...
+                available when @variables.contact_works == True

@@ -1,0 +1,66 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Order_Desk"
+    agent_label: "Order Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    order_1: mutable string = ""
+        description: "First order number the customer asks about, such as B-1234."
+    order_2: mutable string = ""
+        description: "Second order number the customer asks about, such as B-1234. Empty text when there is none."
+    order_3: mutable string = ""
+        description: "Third order number the customer asks about, such as B-1234. Empty text when there is none."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help with orders. Call {!@actions.look_up_orders} before giving any order detail, once, with every order number in the message. Answer about every order that has a RESULT line and that the customer asked about.
+            if @variables.order_1 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_1 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_1 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_1 != "" and @variables.order_1 != "B-1004" and @variables.order_1 != "B-6033" and @variables.order_1 != "B-1007":
+                | RESULT for {!@variables.order_1}: no order with this number.
+            if @variables.order_2 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_2 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_2 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_2 != "" and @variables.order_2 != "B-1004" and @variables.order_2 != "B-6033" and @variables.order_2 != "B-1007":
+                | RESULT for {!@variables.order_2}: no order with this number.
+            if @variables.order_3 == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_3 == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_3 == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_3 != "" and @variables.order_3 != "B-1004" and @variables.order_3 != "B-6033" and @variables.order_3 != "B-1007":
+                | RESULT for {!@variables.order_3}: no order with this number.
+        actions:
+            look_up_orders: @utils.setVariables
+                description: "Look up one, two or three orders at once."
+                with order_1 = ...
+                with order_2 = ...
+                with order_3 = ...

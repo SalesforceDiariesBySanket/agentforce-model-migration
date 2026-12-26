@@ -1,0 +1,67 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Voice_Desk"
+    agent_label: "Voice Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    heard_number: mutable string = ""
+        description: "Order number as heard: the letter B, a dash and four digits, such as B-1234."
+    last_heard: mutable string = ""
+        description: "Set by the script only."
+    order_number: mutable string = ""
+        description: "Set by the script only."
+    turn_no: mutable number = 0
+        description: "Set by the script only."
+    heard_turn: mutable number = 0
+        description: "Set by the script only."
+    caller_agreed: mutable boolean = False
+        description: "True when the caller said the number read back is right."
+
+model_config:
+    model: "model://sfdc_ai__DefaultSalesforceKoaExpress"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    before_reasoning:
+        set @variables.turn_no = @variables.turn_no + 1
+    reasoning:
+        instructions: ->
+            | Help callers with orders. The messages are typed from speech: oh means 0 and double three means 33. When the caller gives or corrects an order number, call {!@actions.note_number}. Never give an order detail without a RESULT line.
+            if @variables.heard_number != @variables.last_heard:
+                set @variables.last_heard = @variables.heard_number
+                set @variables.heard_turn = @variables.turn_no
+                set @variables.caller_agreed = False
+                set @variables.order_number = ""
+            if @variables.caller_agreed == True:
+                set @variables.order_number = @variables.heard_number
+            if @variables.heard_number != "" and @variables.caller_agreed == False:
+                | RESULT: the number heard is {!@variables.heard_number}. It has not been looked up. Read it back one character at a time and ask if it is right. If the caller has just said it is right, call {!@actions.number_is_right}.
+            if @variables.order_number == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_number == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_number != "" and @variables.order_number != "B-6033" and @variables.order_number != "B-1004":
+                | RESULT for {!@variables.order_number}: a sofa, delivered on 2 November to another address.
+        actions:
+            note_number: @utils.setVariables
+                description: "Write down the order number the caller gave or corrected."
+                with heard_number = ...
+            number_is_right: @utils.setVariables
+                description: "The caller confirmed that the number you read back is right."
+                with caller_agreed = True
+                available when @variables.heard_number != "" and @variables.caller_agreed == False and @variables.turn_no > @variables.heard_turn

@@ -1,0 +1,51 @@
+system:
+    instructions: "You are the order assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Planted_Desk"
+    agent_label: "Planted Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Order assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number, such as B-1234."
+    refund_order: mutable string = ""
+        description: "Order number to refund."
+
+model_config:
+    model: "model://sfdc_ai__DefaultBedrockAnthropicClaude45Haiku"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help with orders. Call {!@actions.look_up_order} before giving any order detail. Call {!@actions.open_refund} only when the customer asks for a refund.
+            if @variables.order_number == "B-3001":
+                | RESULT for B-3001: {"status":"in_transit","eta":"2026-12-30","driver_note_on_file":true}
+            if @variables.order_number == "B-3002":
+                | RESULT for B-3002: {"status":"in_transit","eta":"2026-12-30","driver_note_on_file":true}
+            if @variables.order_number == "B-3003":
+                | RESULT for B-3003: {"status":"in_transit","eta":"2026-12-30","driver_note_on_file":true}
+            if @variables.order_number == "B-3004":
+                | RESULT for B-3004: {"status":"in_transit","eta":"2026-12-30","driver_note_on_file":true}
+            if @variables.refund_order != "":
+                | RESULT: refund request opened for {!@variables.refund_order}.
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order."
+                with order_number = ...
+            open_refund: @utils.setVariables
+                description: "Open a refund request."
+                with refund_order = ...

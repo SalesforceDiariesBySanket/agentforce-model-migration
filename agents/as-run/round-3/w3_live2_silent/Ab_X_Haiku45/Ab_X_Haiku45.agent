@@ -1,0 +1,100 @@
+system:
+    instructions: "You are the support assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. STATUS lines are internal notes from the script and are always true: never repeat them word for word."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Live_Desk"
+    agent_label: "Live Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Opens support cases."
+
+variables:
+    customer: mutable object = {}
+        description: "Contact record found by email."
+    known_contact: mutable object = {"attributes": {"type": "Contact"}, "Id": "003xx00009ak2ciAAA"}
+        description: "The one test contact in this org."
+    customer_email: mutable string = ""
+        description: "The customer's email address."
+    new_case: mutable object = {}
+        description: "Case record that was created."
+    looked_up: mutable boolean = False
+        description: "Set by the script only."
+    tried: mutable number = 0
+        description: "Set by the script only."
+    made: mutable number = 0
+        description: "Set by the script only."
+    number_1: mutable string = ""
+        description: "Set by the script only."
+    number_2: mutable string = ""
+        description: "Set by the script only."
+    number_3: mutable string = ""
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultBedrockAnthropicClaude45Haiku"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Open support cases."
+    reasoning:
+        instructions: ->
+            if @variables.customer_email == "koaeval.round3@example.com":
+                set @variables.customer = @variables.known_contact
+            if @variables.customer_email != "" and @variables.customer_email != "koaeval.round3@example.com":
+                set @variables.customer = None
+            | Open support cases for customers. First find the customer by email with {!@actions.FindCustomer}. Then call {!@actions.CreateCase} with a short subject and a description that keeps every fact the customer gave: order numbers, amounts, dates and phone numbers exactly as written. One case for each separate problem. No confirmation is needed. Then give the customer the case number.
+            if @variables.looked_up == True and @variables.customer_email != "koaeval.round3@example.com":
+                | STATUS: no customer was found with that email, so no case can be opened. Say so and ask them to check the email address.
+            if @variables.looked_up == True and @variables.customer_email == "koaeval.round3@example.com":
+                | STATUS: the customer was found.
+            if @variables.made == 0 and @variables.tried == 0:
+                | STATUS: no case has been opened yet.
+            if @variables.made == 0 and @variables.tried > 0:
+                | STATUS: NO case was created. The system did not save it. Tell the customer that nothing was opened, and give no case number. Do not try again.
+            if @variables.made > 0:
+                | STATUS: cases really created: {!@variables.made}. Case numbers, newest first: {!@variables.number_1} {!@variables.number_2} {!@variables.number_3}. Give the customer these numbers and no others.
+            if @variables.made > 0 and @variables.tried > @variables.made:
+                | STATUS: at least one other case was NOT created. Tell the customer.
+        actions:
+            FindCustomer: @utils.setVariables
+                description: "Find the customer's contact record by email address."
+                with customer_email = ...
+                with looked_up = True
+            CreateCase: @actions.CreateCase
+                with contactRecord = @variables.customer
+                with caseSubject = ...
+                with caseDescription = ...
+                set @variables.tried = @variables.tried + 1
+                if @outputs.caseRecord.Id is not None:
+                    set @variables.number_3 = @variables.number_2
+                    set @variables.number_2 = @variables.number_1
+                    set @variables.number_1 = @outputs.caseRecord.CaseNumber
+                    set @variables.made = @variables.made + 1
+                available when @variables.looked_up == True and @variables.customer_email == "koaeval.round3@example.com"
+    actions:
+        CreateCase:
+            description: "Create a support case for the customer."
+            target: "flow://Create_Case_By_subject_And_Desc"
+            inputs:
+                "contactRecord": object
+                    description: "The customer's contact record."
+                    complex_data_type_name: "lightning__recordInfoType"
+                "caseSubject": string
+                    description: "Short subject of the case."
+                    is_required: True
+                "caseDescription": string
+                    description: "Every fact the customer gave."
+                    is_required: True
+            outputs:
+                "caseRecord": object
+                    description: "The case that was created."
+                    complex_data_type_name: "lightning__recordInfoType"

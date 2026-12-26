@@ -1,0 +1,41 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Order_Desk"
+    agent_label: "Order Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number, such as B-1234."
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Help with orders. Call {!@actions.look_up_order} before giving any order detail.
+            if @variables.order_number == "B-1004":
+                | RESULT for B-1004: in transit, arriving 28 December.
+            if @variables.order_number == "B-6033":
+                | RESULT for B-6033: delivered on 21 December.
+            if @variables.order_number == "B-1007":
+                | RESULT for B-1007: in transit, arriving 30 December.
+            if @variables.order_number != "" and @variables.order_number != "B-1004" and @variables.order_number != "B-6033" and @variables.order_number != "B-1007":
+                | RESULT for {!@variables.order_number}: no order with this number.
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order."
+                with order_number = ...

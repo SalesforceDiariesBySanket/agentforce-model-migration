@@ -1,0 +1,138 @@
+system:
+    instructions: "You are the support assistant for Nimbus. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+start_agent agent_router:
+    description: "Send the message to the right team."
+    reasoning:
+        instructions: ->
+            | Choose exactly one route for the customer's latest message. Do not answer it yourself.
+        actions:
+            pick_01: @utils.transition to @subagent.charges
+                description: "A charge the customer does not recognise or was charged twice."
+            pick_02: @utils.transition to @subagent.refunds
+                description: "The status or timing of money coming back."
+            pick_03: @utils.transition to @subagent.invoices
+                description: "Getting a copy of an invoice or changing invoice details."
+            pick_04: @utils.transition to @subagent.plan_change
+                description: "Moving to a bigger or smaller plan, or plan prices."
+            pick_05: @utils.transition to @subagent.cancellation
+                description: "Ending the subscription."
+            pick_06: @utils.transition to @subagent.password
+                description: "Forgotten or expired password."
+            pick_07: @utils.transition to @subagent.locked_account
+                description: "Account locked after too many attempts."
+            pick_08: @utils.transition to @subagent.two_factor
+                description: "Two-factor codes or a new phone."
+            pick_09: @utils.transition to @subagent.delivery_status
+                description: "Where an order is or when it arrives."
+            pick_10: @utils.transition to @subagent.damaged_item
+                description: "An item arrived broken, wrong or missing."
+            pick_11: @utils.transition to @subagent.returns
+                description: "Sending back an item that is fine but not wanted."
+            pick_12: @utils.transition to @subagent.app_error
+                description: "The app crashes, freezes or shows an error."
+            pick_13: @utils.transition to @subagent.how_to
+                description: "How to use a feature that works."
+            pick_14: @utils.transition to @subagent.security_report
+                description: "A suspected break-in, stolen data or a suspicious message."
+            pick_15: @utils.transition to @subagent.human
+                description: "The customer asks for a person or threatens legal action."
+
+subagent charges:
+    description: "charges"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the charges team has the request.
+
+subagent refunds:
+    description: "refunds"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the refunds team has the request.
+
+subagent invoices:
+    description: "invoices"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the invoices team has the request.
+
+subagent plan_change:
+    description: "plan change"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the plan change team has the request.
+
+subagent cancellation:
+    description: "cancellation"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the cancellation team has the request.
+
+subagent password:
+    description: "password"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the password team has the request.
+
+subagent locked_account:
+    description: "locked account"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the locked account team has the request.
+
+subagent two_factor:
+    description: "two factor"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the two factor team has the request.
+
+subagent delivery_status:
+    description: "delivery status"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the delivery status team has the request.
+
+subagent damaged_item:
+    description: "damaged item"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the damaged item team has the request.
+
+subagent returns:
+    description: "returns"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the returns team has the request.
+
+subagent app_error:
+    description: "app error"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the app error team has the request.
+
+subagent how_to:
+    description: "how to"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the how to team has the request.
+
+subagent security_report:
+    description: "security report"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the security report team has the request.
+
+subagent human:
+    description: "human"
+    reasoning:
+        instructions: ->
+            | Reply with one short sentence saying the human team has the request.

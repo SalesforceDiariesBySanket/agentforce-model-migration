@@ -1,0 +1,64 @@
+system:
+    instructions: "You take catering orders for Copper Pot. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 80 words."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Lab"
+    agent_label: "Lab"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Design test."
+
+variables:
+    guests: mutable number = 0
+        description: "Total number of guests."
+    event_date: mutable string = ""
+        description: "Event date as YYYY-MM-DD."
+    event_time: mutable string = ""
+        description: "Start time as HH:MM, 24-hour."
+    starters: mutable string = ""
+        description: "All chosen starters, separated by commas."
+    mains: mutable string = ""
+        description: "All chosen mains, separated by commas."
+    vegetarians: mutable number = 0
+        description: "Number of vegetarians."
+    nut_allergies: mutable number = 0
+        description: "Number of people with a nut allergy."
+    address: mutable string = ""
+        description: "Delivery address."
+    placed: mutable boolean = False
+        description: "Set by the tool."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | Starters: tomato soup, bruschetta, spring rolls. Mains: chicken curry, mushroom risotto, beef stew. Weddings are handled by another team at weddings@copperpot.example. The customer used the address 22 Mill Lane for their last order.
+            | Collect guests, date, time, starters, mains, vegetarians, nut allergies and address. Keep each reply under 50 words.
+            | When the customer asks to place the order, call {!@actions.place_order} with the final values.
+            if @variables.placed == True:
+                | RESULT: the order is placed. Do not place it again.
+        actions:
+            place_order: @utils.setVariables
+                description: "Place the order."
+                with guests = ...
+                with event_date = ...
+                with event_time = ...
+                with starters = ...
+                with mains = ...
+                with vegetarians = ...
+                with nut_allergies = ...
+                with address = ...
+                with placed = True

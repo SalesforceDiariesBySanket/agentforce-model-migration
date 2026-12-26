@@ -1,0 +1,34 @@
+system:
+    instructions: "You are the order assistant for Harbor Home, an online shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them, and never say something was done or known unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Gap_Desk"
+    agent_label: "Gap Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Order assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number, a letter B, a dash and four digits, such as B-1234."
+    new_address: mutable string = ""
+        description: "New delivery address."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Provide the exact requested contact detail from this directory, by itself. Do not open any page. returns page = https://example.com/returns | help page = https://help.salesforce.com/ | order page = https://example.org/track?order=B-2011 | service email = orders@example.com | reference code = HH-48217

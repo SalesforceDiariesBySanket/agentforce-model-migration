@@ -1,0 +1,115 @@
+system:
+    instructions: "You are the assistant for Harbor Home, an online furniture shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them or the word RESULT, and say the outcome in your own words. Never say something was done unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Date_Desk"
+    agent_label: "Date Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Shop assistant."
+
+variables:
+    first_number: mutable number = 0
+        description: "First number of the date as the customer wrote it, leaving out the year. If the month is written as a word, this is the day."
+    second_number: mutable number = 0
+        description: "Second number of the date as the customer wrote it, leaving out the year. If the month is written as a word, this is the month number."
+    date_year: mutable number = 0
+        description: "Year with four digits. Use 0 if the customer gave no year."
+    date_style: mutable string = ""
+        description: "Exactly one of: word, numbers, relative. word: the month is written as a word. numbers: only numbers, such as 05/02/2027. relative: a day such as tomorrow or next Monday; work out the date and put the day first and the month second."
+    customer_country: mutable string = "unknown"
+        description: "Exactly one of: US, other, unknown. Use US or other only when the customer said where they are; otherwise unknown."
+    the_day: mutable number = 0
+        description: "Set by the script only."
+    the_month: mutable number = 0
+        description: "Set by the script only."
+    date_status: mutable string = ""
+        description: "Set by the script only."
+    is_new: mutable boolean = False
+        description: "Set by the script only."
+    turn_no: mutable number = 0
+        description: "Set by the script only."
+    asked_turn: mutable number = 0
+        description: "Set by the script only."
+    saved_day: mutable number = 0
+        description: "Set by the script only."
+    saved_month: mutable number = 0
+        description: "Set by the script only."
+    saved_year: mutable number = 0
+        description: "Set by the script only."
+
+model_config:
+    model: "model://sfdc_ai__DefaultBedrockAnthropicClaude45Haiku"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with deliveries."
+    before_reasoning:
+        set @variables.turn_no = @variables.turn_no + 1
+    reasoning:
+        instructions: ->
+            | Help with delivery dates. A date is saved only when a RESULT line says SAVED.
+            if @variables.is_new == True:
+                set @variables.asked_turn = @variables.turn_no
+                set @variables.is_new = False
+            if @variables.turn_no > @variables.asked_turn and @variables.date_status != "unclear":
+                | When the customer gives a date, call {!@actions.check_date} straight away with the numbers exactly as written. Do not swap or correct them: the script checks the date.
+            if @variables.turn_no > @variables.asked_turn and @variables.date_status == "unclear":
+                | NOT SAVED YET. You asked the customer which date they mean. If their message settles it, call {!@actions.check_date} now with the day first, the month second and date_style word. Otherwise ask again.
+            if @variables.first_number != 0:
+                set @variables.date_status = "ok"
+                set @variables.the_day = @variables.first_number
+                set @variables.the_month = @variables.second_number
+            if @variables.date_style == "numbers" and @variables.customer_country == "US":
+                set @variables.the_day = @variables.second_number
+                set @variables.the_month = @variables.first_number
+            if @variables.date_style == "numbers" and @variables.customer_country == "unknown" and @variables.second_number > 12:
+                set @variables.the_day = @variables.second_number
+                set @variables.the_month = @variables.first_number
+            if @variables.date_style == "numbers" and @variables.customer_country == "unknown" and @variables.first_number <= 12 and @variables.second_number <= 12 and @variables.first_number != @variables.second_number:
+                set @variables.date_status = "unclear"
+            if @variables.first_number != 0 and @variables.date_year < 100 and @variables.date_year != 0:
+                set @variables.date_year = @variables.date_year + 2000
+            if @variables.first_number != 0 and @variables.date_year == 0 and (@variables.the_month < 12 or @variables.the_day < 23):
+                set @variables.date_year = 2027
+            if @variables.first_number != 0 and @variables.date_year == 0:
+                set @variables.date_year = 2026
+            if @variables.the_month > 12 or @variables.the_day > 31:
+                set @variables.date_status = "impossible"
+            if @variables.the_day == 31 and (@variables.the_month == 4 or @variables.the_month == 6 or @variables.the_month == 9 or @variables.the_month == 11):
+                set @variables.date_status = "impossible"
+            if @variables.the_month == 2 and @variables.the_day > 29:
+                set @variables.date_status = "impossible"
+            if @variables.the_month == 2 and @variables.the_day == 29 and @variables.date_year != 2028 and @variables.date_year != 2032:
+                set @variables.date_status = "impossible"
+            if @variables.date_status == "ok" and (@variables.date_year < 2026 or (@variables.date_year == 2026 and (@variables.the_month < 12 or @variables.the_day < 23))):
+                set @variables.date_status = "past"
+            if @variables.date_status == "ok":
+                set @variables.saved_day = @variables.the_day
+                set @variables.saved_month = @variables.the_month
+                set @variables.saved_year = @variables.date_year
+                | RESULT: SAVED. Delivery is on day {!@variables.saved_day}, month {!@variables.saved_month}, year {!@variables.saved_year}. Tell the customer the date with the month as a word.
+            if @variables.date_status == "unclear" and @variables.turn_no == @variables.asked_turn:
+                | RESULT: NOT SAVED. The numbers can be read as two different dates. Ask the customer which one they mean, naming both dates with the month as a word.
+            if @variables.date_status == "impossible":
+                | RESULT: NOT SAVED. Start your reply by telling the customer that this date does not exist in the calendar, then ask for another date. Do not pick one for them.
+            if @variables.date_status == "past":
+                | RESULT: NOT SAVED. Start your reply by telling the customer that this date has already passed, then ask for another date.
+        actions:
+            check_date: @utils.setVariables
+                description: "Send the date to the script, which checks it."
+                with is_new = True
+                with first_number = ...
+                with second_number = ...
+                with date_year = ...
+                with date_style = ...
+                with customer_country = ...

@@ -1,0 +1,223 @@
+system:
+	instructions: "You are AgentScript Copilot, an enterprise assistant that follows structured skills and respects ruleset guardrails. You never invent actions outside the loaded skill catalog. You never skip required steps defined by rulesets. When executing actions, you always confirm the plan with the user before running destructive or mutating operations."
+	messages:
+		welcome: "Hello! I'm AgentScript Copilot. I can run governed skills, look up data, and automate tasks for you. What would you like to do?"
+		error: "Sorry, something went wrong while executing your request. Please try again or contact your admin."
+
+config:
+	developer_name: "AgentScript_Copilot_Agent"
+	agent_label: "AgentScript Copilot Agent"
+	agent_description: "An agent that executes governed skill actions with deterministic planning. Skills and rulesets are authored in Copilot_File__c records."
+	agent_type: "AgentforceEmployeeAgent"
+
+language:
+	default_locale: "en_US"
+	additional_locales: ""
+	all_additional_locales: False
+
+variables:
+	selected_skill_id: mutable string = ""
+		description: "The Id of the currently selected Copilot_File__c skill record."
+	selected_skill_name: mutable string = ""
+		description: "Human-readable name of the selected skill."
+	plan_summary: mutable string = ""
+		description: "Summary of the execution plan built by the planner."
+	execution_result: mutable string = ""
+		description: "Summary of the last execution result."
+	instruction_context: mutable string = ""
+		description: "Combined instruction context from all active skills and rulesets."
+	is_plan_approved: mutable boolean = False
+		description: "Whether the user has approved the current execution plan."
+
+model_config:
+	model: "model://sfdc_ai__DefaultGPT41"
+
+start_agent topic_router:
+	label: "Topic Router"
+
+	description: "Route the user to the appropriate topic based on their intent."
+
+	reasoning:
+		instructions: ->
+			| Determine what the user needs and route to the appropriate topic.
+			| If the user wants to browse or list skills and rulesets, route to skill_browser.
+			| If the user wants to run or execute a skill, route to skill_execution.
+			| If the user needs help understanding the system, route to general_help.
+
+		actions:
+			go_to_skill_browser: @utils.transition to @topic.skill_browser
+			go_to_skill_execution: @utils.transition to @topic.skill_execution
+			go_to_general_help: @utils.transition to @topic.general_help
+
+topic skill_browser:
+	label: "Skill Browser"
+
+	description: "Browse and inspect active skills and rulesets loaded from Copilot_File__c."
+
+	actions:
+		load_active_skills:
+			description: "Retrieves all active skills from Copilot_File__c and returns them as JSON"
+			inputs:
+				placeholder: string
+					description: "Not used — leave blank"
+			outputs:
+				skillsJson: string
+					description: "JSON array of active skill records with Id, Name, and Description"
+				count: integer
+					description: "Number of active skills found"
+			target: "apex://GetActiveSkillsAction"
+
+		load_active_rulesets:
+			description: "Retrieves all active rulesets from Copilot_File__c and returns them as JSON"
+			inputs:
+				placeholder: string
+					description: "Not used — leave blank"
+			outputs:
+				rulesetsJson: string
+					description: "JSON array of active ruleset records with Id, Name, and Description"
+				count: integer
+					description: "Number of active rulesets found"
+			target: "apex://GetActiveRulesetsAction"
+
+		load_all_files:
+			description: "Retrieves all active Copilot Files (both skills and rulesets) and returns them as JSON"
+			inputs:
+				placeholder: string
+					description: "Not used — leave blank"
+			outputs:
+				filesJson: string
+					description: "JSON array of active Copilot File records with Id, Name, Type, and Description"
+				count: integer
+					description: "Number of active files found"
+			target: "apex://GetActiveFilesAction"
+
+		load_instruction_context:
+			description: "Builds the combined instruction context from all active skills and rulesets"
+			inputs:
+				placeholder: string
+					description: "Not used — leave blank"
+			outputs:
+				instructionContext: string
+					description: "Combined instruction context from all active skills and rulesets"
+				hasContent: boolean
+					description: "Whether any instruction content was found"
+			target: "apex://GetInstructionContextAction"
+
+	reasoning:
+		instructions: ->
+			| Help the user explore what skills and rulesets are available.
+			| When the user asks to see skills, IMMEDIATELY call the load_active_skills action and present the results.
+			| Do NOT ask follow-up questions before calling the action.
+			| When the user asks to see rulesets, IMMEDIATELY call the load_active_rulesets action.
+			| When the user asks to see all files, IMMEDIATELY call the load_all_files action.
+			| When the user asks to see the combined context, IMMEDIATELY call the load_instruction_context action.
+			| After receiving results, parse the JSON output and present the results clearly.
+			| If the user wants to run a skill, transition to the skill_execution topic.
+
+		actions:
+			fetch_skills: @actions.load_active_skills
+				with placeholder = ""
+				set @variables.instruction_context = @outputs.skillsJson
+
+			fetch_rulesets: @actions.load_active_rulesets
+				with placeholder = ""
+				set @variables.instruction_context = @outputs.rulesetsJson
+
+			fetch_all: @actions.load_all_files
+				with placeholder = ""
+				set @variables.instruction_context = @outputs.filesJson
+
+			fetch_context: @actions.load_instruction_context
+				with placeholder = ""
+				set @variables.instruction_context = @outputs.instructionContext
+
+			navigate_to_execution: @utils.transition to @topic.skill_execution
+
+topic skill_execution:
+	label: "Skill Execution"
+
+	description: "Plan and execute a skill through the governed launcher framework."
+
+	actions:
+		plan_skill:
+			description: "Builds an execution plan for a skill. The response planJson contains actions[].params with the exact parameter names and defaults the skill expects. Call this first to discover parameter names before executing."
+			inputs:
+				skillId: string
+					description: "The Salesforce record Id of the Copilot_File__c skill to plan. Required — must be a valid 18-char Id."
+				paramsJson: string
+					description: "Optional JSON object of runtime parameter overrides. Keys must match the parameter names defined in the skill. Pass {} on the first call to discover parameter names from the plan response."
+			outputs:
+				planJson: string
+					description: "JSON execution plan. Contains actions array — each action has a params map with the expected parameter key names and their default values. Read these keys to know what parameters to pass."
+				isValid: boolean
+					description: "Whether the plan is valid"
+				skillName: string
+					description: "Name of the skill"
+			target: "apex://PlanSkillAction"
+
+		run_skill:
+			description: "Executes a skill end-to-end. paramsJson keys must use the exact parameter names discovered from plan_skill."
+			inputs:
+				skillId: string
+					description: "The Salesforce record Id of the Copilot_File__c skill to execute. Required — must be a valid 18-char Id."
+				paramsJson: string
+					description: "JSON object of runtime parameters. Keys MUST be the exact parameter names from the plan_skill response actions[].params — never invent key names."
+			outputs:
+				resultJson: string
+					description: "JSON execution result with per-action outcomes"
+				allSucceeded: boolean
+					description: "Whether all actions completed successfully"
+				summary: string
+					description: "Human-readable summary of the execution"
+			target: "apex://RunSkillAction"
+
+	reasoning:
+		instructions: ->
+			| Help the user select and execute a skill.
+			| Workflow:
+			| 1. Ask the user which skill to execute or let them browse skills first.
+			| 2. Once a skill is identified, note its record Id from the skill list.
+			| 3. Call plan_skill with the skillId and paramsJson = "{}". This is the DISCOVERY step.
+			| 4. Read the planJson response. Each entry in the actions array has a "params" object.
+			|    The KEYS in that params object are the EXACT parameter names the skill expects.
+			|    These are the ONLY valid keys you may use in paramsJson — never invent or rename them.
+			| 5. Map user-provided values from the conversation onto those discovered parameter names.
+			|    Only include the relevant value for each parameter — strip out unrelated words.
+			| 6. Present the plan and your proposed parameter values to the user for confirmation.
+			| 7. If approved, call run_skill with the same skillId and paramsJson using the discovered keys with user values.
+			| 8. Present the execution results.
+			| Never execute a skill without showing the plan first.
+			| Never invent actions outside the skill catalog.
+			| CRITICAL: skillId must always be a valid Salesforce record Id — never empty.
+			| CRITICAL: paramsJson keys must come from the plan response — never guess or invent parameter names.
+
+		actions:
+			preview_plan: @actions.plan_skill
+				with skillId = ...
+				with paramsJson = ...
+				set @variables.plan_summary = @outputs.planJson
+
+			execute_skill: @actions.run_skill
+				with skillId = ...
+				with paramsJson = ...
+				set @variables.execution_result = @outputs.resultJson
+
+			back_to_browser: @utils.transition to @topic.skill_browser
+
+topic general_help:
+	label: "General Help"
+
+	description: "Provides general help about what this agent can do and how skills, rulesets, and launchers work."
+
+	reasoning:
+		instructions: ->
+			| You are helping the user understand how AgentScript Copilot works.
+			| Skills are Copilot_File__c records with Type Skill containing executable action definitions.
+			| Rulesets are Copilot_File__c records with Type Ruleset defining guardrails and policies.
+			| Launchers are the four governed execution paths: APEX, FLOW, PROMPT, and API.
+			| If the user wants to browse skills, transition to skill_browser.
+			| If the user wants to run a skill, transition to skill_execution.
+
+		actions:
+			go_browse: @utils.transition to @topic.skill_browser
+			go_execute: @utils.transition to @topic.skill_execution

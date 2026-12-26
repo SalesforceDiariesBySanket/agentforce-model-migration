@@ -1,0 +1,25 @@
+system:
+    instructions: "Today is Wednesday 23 December 2026."
+    messages:
+        welcome: "Hello, this is TrailCover. How can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Travel_Cover"
+    agent_label: "Travel Cover"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Travel Cover"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.help_desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent help_desk:
+    description: "Help the customer."
+    reasoning:
+        instructions: ->
+            | __BODY__

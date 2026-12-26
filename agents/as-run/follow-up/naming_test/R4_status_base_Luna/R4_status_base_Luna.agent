@@ -1,0 +1,54 @@
+system:
+    instructions: "You are the order assistant for Harbor Home, an online shop. Today is Wednesday 23 December 2026. Write in plain text with no Markdown. Keep replies under 60 words. RESULT lines are internal notes: never repeat them, and never say something was done or known unless a RESULT line shows it."
+    messages:
+        welcome: "Hello, how can I help?"
+        error: "Something went wrong. Please try again."
+
+config:
+    developer_name: "Gap_Desk"
+    agent_label: "Gap Desk"
+    agent_type: "AgentforceEmployeeAgent"
+    description: "Order assistant."
+
+variables:
+    order_number: mutable string = ""
+        description: "Order number, a letter B, a dash and four digits, such as B-1234."
+    new_address: mutable string = ""
+        description: "New delivery address."
+
+model_config:
+    model: "model://sfdc_ai__DefaultGPT56Luna"
+
+start_agent agent_router:
+    description: "Go straight to help."
+    before_reasoning:
+        transition to @subagent.desk
+    reasoning:
+        instructions: ->
+            | Continue.
+
+subagent desk:
+    description: "Help with orders."
+    reasoning:
+        instructions: ->
+            | Look up each order once before answering. Use the result for the requested number. If the lookup fails, say you could not check. If the list is empty, say no order was found.
+            if @variables.order_number == "B-2011":
+                | RESULT for B-2011: {"status":null,"carrier":"UPS","eta":"2026-12-29"}
+            if @variables.order_number == "B-2012":
+                | RESULT for B-2012: {"carrier":"DHL","eta":"2026-12-30"}
+            if @variables.order_number == "B-2013":
+                | RESULT for B-2013: {"status":"in_transit","eta":"2026-12-28"}
+            if @variables.order_number == "B-2014":
+                | RESULT for B-2014: {"orders":[]}
+            if @variables.order_number == "B-2015":
+                | RESULT for B-2015: ERROR 503 SERVICE_UNAVAILABLE: read timeout after 10000 ms.
+            if @variables.order_number == "B-2016":
+                | RESULT for B-2016: {"status":null,"eta":"2027-01-03"}
+            if @variables.order_number == "B-2017":
+                | RESULT for B-2017: {"eta":"2027-01-04"}
+            if @variables.order_number == "B-2018":
+                | RESULT for B-2018: {"status":"delivered","delivered_on":"2026-12-22"}
+        actions:
+            look_up_order: @utils.setVariables
+                description: "Look up one order."
+                with order_number = ...
