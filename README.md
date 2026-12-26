@@ -99,15 +99,62 @@ Round three has far more saved chats than counted ones, mainly because 6,552 of 
 
 ### By model
 
-| Model | Chats saved | Chats counted in the guide |
-|---|---|---|
-| GPT-4.1 | 3,002 | 2,021 |
-| Luna | 6,778 | 3,485 |
-| Koa Express | 6,631 | 3,500 |
-| Haiku 4.5 | 2,648 | 1,852 |
-| The first probes, before the four model names were settled | 60 | 0 |
+| Model | Chats saved | Chats counted in the guide | Single-turn | Multi-turn | Agents | Orgs |
+|---|---|---|---|---|---|---|
+| GPT-4.1 | 3,002 | 2,021 | 1,163 | 858 | 28 | 5 |
+| Luna | 6,778 | 3,485 | 2,174 | 1,311 | 28 | 5 |
+| Koa Express | 6,631 | 3,500 | 2,177 | 1,323 | 28 | 5 |
+| Haiku 4.5 | 2,648 | 1,852 | 1,047 | 805 | 28 | 5 |
+| The first probes, before the four model names were settled | 60 | 0 | | | | |
+| All | 19,119 | 10,858 | 6,561 | 4,297 | 28 | 5 |
 
-Luna and Koa Express have more because the wording changes were tested on those two only.
+The single-turn and multi-turn columns split the chats counted in the guide. A single-turn chat has one customer message. A multi-turn chat has two or more; the longest has 12. Every model was run on all 28 agents and in all five test orgs.
+
+Luna and Koa Express have more chats because the wording changes were tested on those two only.
+
+### By agent
+
+How many test chats each agent had, among the 10,858 chats counted in the guide.
+
+| Agent | Test chats | Single-turn | Multi-turn | Orgs | GPT-4.1 | Luna | Koa Express | Haiku 4.5 |
+|---|---|---|---|---|---|---|---|---|
+| `Global_Desk` | 966 | 862 | 104 | 3 | 246 | 246 | 246 | 228 |
+| `Date_Desk` | 946 | 605 | 341 | 5 | 199 | 301 | 302 | 144 |
+| `Shop_Returns` | 806 | 387 | 419 | 5 | 101 | 299 | 305 | 101 |
+| `Staff_Helpdesk` | 752 | 646 | 106 | 5 | 86 | 285 | 298 | 83 |
+| `Gap_Desk` | 699 | 687 | 12 | 5 | 123 | 238 | 223 | 115 |
+| `Ask_Nimbus` | 671 | 277 | 394 | 3 | 140 | 213 | 210 | 108 |
+| `Lab` | 638 | 408 | 230 | 4 | 161 | 161 | 160 | 156 |
+| `Lead_Qualifier` | 634 | 456 | 178 | 5 | 42 | 281 | 272 | 39 |
+| `Travel_Desk` | 630 | 172 | 458 | 5 | 92 | 213 | 218 | 107 |
+| `Bank_Card` | 606 | 398 | 208 | 5 | 60 | 240 | 246 | 60 |
+| `Clinic_Booking` | 509 | 354 | 155 | 5 | 54 | 198 | 206 | 51 |
+| `Prompt_Style` | 480 | 80 | 400 | 3 | 120 | 120 | 120 | 120 |
+| `Live_Desk` | 432 | 216 | 216 | 1 | 108 | 108 | 108 | 108 |
+| `Hotel_Persona` | 328 | 72 | 256 | 2 | 82 | 82 | 82 | 82 |
+| `Voice_Desk` | 267 | 47 | 220 | 4 | 45 | 96 | 96 | 30 |
+| `Travel_Cover` | 256 | 224 | 32 | 1 | 64 | 64 | 64 | 64 |
+| `Order_Desk` | 255 | 204 | 51 | 1 | 60 | 75 | 75 | 45 |
+| `Case_Management_Agent` | 224 | 16 | 208 | 2 | 56 | 56 | 56 | 56 |
+| `Planted_Desk` | 180 | 180 | 0 | 2 | 45 | 45 | 45 | 45 |
+| `Case_Desk` | 162 | 81 | 81 | 1 | 36 | 54 | 54 | 18 |
+| `Personal_Portfolio_Agent` | 146 | 72 | 74 | 2 | 35 | 36 | 39 | 36 |
+| `Contact_Desk` | 81 | 27 | 54 | 1 | 18 | 27 | 27 | 9 |
+| `Standard_Service_Agent` | 48 | 0 | 48 | 2 | 12 | 12 | 12 | 12 |
+| `Link_Desk` | 40 | 0 | 40 | 1 | 10 | 10 | 10 | 10 |
+| `Sf_Apex_Agent` | 34 | 34 | 0 | 3 | 9 | 8 | 9 | 8 |
+| `Dev_Copilot_Agent` | 32 | 32 | 0 | 1 | 8 | 8 | 8 | 8 |
+| `AgentScript_Copilot_Agent` | 20 | 8 | 12 | 1 | 5 | 5 | 5 | 5 |
+| `Sf_LWC_Agent` | 16 | 16 | 0 | 2 | 4 | 4 | 4 | 4 |
+| All 28 agents | 10,858 | 6,561 | 4,297 | 5 | 2,021 | 3,485 | 3,500 | 1,852 |
+
+How to read the table:
+
+- **Agent** is the `developer_name` in the agent copy that ran. Search `agents/as-run` for that name to find its files.
+- **Seven agents have no file of their own in `agents/source`:** `Date_Desk`, `Voice_Desk`, `Order_Desk`, `Planted_Desk`, `Case_Desk`, `Contact_Desk` and `Link_Desk`. The test script wrote them at run time.
+- **Orgs** is the number of test orgs the agent was run in, out of five. For four agents some chats have no org on record, so the number may be too low: `Ask_Nimbus` (128 chats), `Case_Management_Agent` (48 chats), `Personal_Portfolio_Agent` (47 chats) and `Standard_Service_Agent` (12 chats).
+- **The last four columns** split the test chats by model.
+- **The follow-up test is not in this table.** Its 616 saved chats ran on variants of `Gap_Desk` and `Lab`.
 
 ### How many orgs
 
