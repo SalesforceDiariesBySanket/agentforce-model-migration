@@ -64,9 +64,11 @@ Each agent in `source` and `as-run` sits in its own folder with its `.bundle-met
 
 - **Agent preview, with nothing deployed.** Each chat was a preview session started from a local `.agent` file, through the Agents library that ships with the Salesforce CLI (version 2.162.7). That is the library behind `sf agent preview`. No agent was deployed or published.
 - **Written customer messages.** Each chat follows a fixed list of customer messages. The same list was sent to every model, in most tests several times, because the same message does not always get the same reply.
-- **Simulated actions in most chats.** 17,695 of the 19,119 saved chats ran with simulated actions, so nothing in an org was read or written. The other 1,424 ran as live tests, where the agent's real actions ran against test data:
-  - 588 in round one. Of these, 538 are the first exploratory runs, which searched knowledge articles and read and updated cases, all demo data.
-  - 836 in round three, all in the tests of a real flow that creates case records. The records were deleted afterwards.
+- **Stand-in actions in most chats.** 17,144 of the 19,119 saved chats ran on test agents whose actions are stand-ins written in the agent file. A stand-in is a tool that stores its inputs in variables. Script lines then give the model a fixed result. The model picks the tool and fills in its inputs as it does for any action, but no flow, Apex class or knowledge search runs, and nothing in an org is read or written. Every model gets the same result on every run, so the action cannot be the reason two models differ.
+- **Real actions in the other 1,975 saved chats.** These ran on the existing agents, which call flows, Apex and knowledge searches, and on `Live_Desk`, which was built around a real flow:
+  - **1,424 ran as live tests,** where the real actions ran against test data. 588 were in round one. Of these, 538 are the first exploratory runs, which searched knowledge articles and read and updated cases, all demo data. 836 were in round three, all in the tests of a real flow that creates case records. The records were deleted afterwards. A real action ran in 636 of the 1,424 chats. Of the others, 630 ran into the model limit.
+  - **551 ran with simulated actions,** where agent preview makes up what an action returns. It made up a result in 424 of them.
+- **Among the 10,858 chats counted in the guide,** 9,956 ran on agents with stand-in actions and 902 on agents with real actions: 460 live, 423 simulated, and 19 that were run both ways and cannot be told apart in the saved record.
 - **Counted by what was saved.** A booking counts as changed when the variable or record changed, not when the agent said so.
 - **Chats cut short by the model limit were run again.** Each test org allowed 1,000 model calls an hour. 7,056 of the saved chats ran into that limit. The runner dropped such a chat and ran it again later, so these chats are not counted in the guide.
 - **Counts, not rates.** Results in the guide are given as "6 of 16". Many rest on 3 to 16 chats. Read them as a direction, not as a rate to expect in production.
@@ -89,7 +91,7 @@ A chat is counted in the guide when it ran to the end with no error and without 
 | Round | What it looked at | Runs | Chats saved | Chats counted in the guide |
 |---|---|---|---|---|
 | `round-1` | The first comparison: the existing agents and the six new ones on all four models. Also the language list, the built-in safety checks, how instructions are worded, and the first fixes | 89 | 5,153 | 4,357 |
-| `round-2` | A second pass, run separately as a check: the round-one tests again with simulated actions only, plus new chats | 20 | 1,841 | 1,798 |
+| `round-2` | A second pass, run separately as a check: the round-one tests again with no live tests, plus new chats | 20 | 1,841 | 1,798 |
 | `round-3` | What was still open: the suggested prompt lines word for word, checks done by the script instead of the prompt, dates, a real flow that creates cases, and 40 chats at once | 170 | 11,398 | 4,592 |
 | `follow-up` | Names: whether the name of a tool or a route matters apart from its description, and where an instruction is best placed | 1 | 616 | Not in the totals |
 | `router-test` | A short "yes" after a quote on `Travel_Desk`, with three changes to the router, on GPT-4.1 and Haiku 4.5 | 4 | 111 | 111 |
@@ -154,6 +156,7 @@ How to read the table:
 - **Seven agents have no file of their own in `agents/source`:** `Date_Desk`, `Voice_Desk`, `Order_Desk`, `Planted_Desk`, `Case_Desk`, `Contact_Desk` and `Link_Desk`. The test script wrote them at run time.
 - **Orgs** is the number of test orgs the agent was run in, out of five. For four agents some chats have no org on record, so the number may be too low: `Ask_Nimbus` (128 chats), `Case_Management_Agent` (48 chats), `Personal_Portfolio_Agent` (47 chats) and `Standard_Service_Agent` (12 chats).
 - **The last four columns** split the test chats by model.
+- **Six agents call real actions:** `Live_Desk` (432 chats, all live), `Case_Management_Agent` (224, all simulated), `Personal_Portfolio_Agent` (24 live, 103 simulated, 19 not known), `Standard_Service_Agent` (48, all simulated), `Dev_Copilot_Agent` (32, all simulated) and `AgentScript_Copilot_Agent` (4 live, 16 simulated). In the chats counted here, the other 22 agents use stand-in actions only. `Ask_Nimbus` ran with its real actions only in the first exploratory runs, which are not counted.
 - **The follow-up test is not in this table.** Its 616 saved chats ran on variants of `Gap_Desk` and `Lab`.
 
 ### How many orgs
@@ -187,11 +190,11 @@ Nothing else was edited. Customer names, email addresses and companies inside th
 2. Set `default_agent_user` to an agent user in your org.
 3. Check the model line. Not every org has all four models.
 
-Most test chats ran with simulated actions, so many of the test agents name actions that do not exist as flows or Apex: run those in preview with simulated actions. The existing agents call flows, Apex and knowledge searches that are not in this repository.
+Most of the test agents use stand-in actions, which need no flow and no Apex class: they run in agent preview as they are. The existing agents and `Live_Desk` call flows, Apex and knowledge searches that are not in this repository: run those in preview with simulated actions, or point them at actions of your own.
 
 ## Limits
 
 - **Preview only.** Everything ran in agent preview, not on published agents. Voice and messaging channels were not used.
 - **Small counts.** The test chats were written to find problems, and many results rest on a handful of chats. They do not say how often a problem will show in production.
 - **Not a ranking.** The guide shows what each model needs. It does not say which model to choose.
-- **Few real actions.** Nearly all actions were simulated. The live tests are listed under [How the tests were run](#how-the-tests-were-run).
+- **Few real actions.** Nearly all actions were stand-ins that give the model a fixed result through the script. What a model does with the output of a real flow, Apex class or knowledge search (long or nested output, empty results, errors, slow replies) was tested only in the chats with real actions listed under [How the tests were run](#how-the-tests-were-run).
